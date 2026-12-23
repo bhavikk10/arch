@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+.local-tools/
+.browser-checks/
+assets/
+*.glb
+*.blend

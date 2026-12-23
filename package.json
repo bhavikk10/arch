@@ -1,0 +1,25 @@
+{
+  "name": "cad-room-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js",
+    "catalogue:update": "python references/unified-catalogue/build.py",
+    "semantic:download": "python references/semantic-search/download_model.py",
+    "semantic:prepare": "python references/semantic-search/prepare.py",
+    "semantic:index": "python references/semantic-search/service.py",
+    "semantic:start": "python references/semantic-search/service.py --serve",
+    "semantic:test": "python references/semantic-search/test_service.py"
+  },
+  "dependencies": {
+    "dxf-parser": "1.1.2",
+    "jspdf": "4.2.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

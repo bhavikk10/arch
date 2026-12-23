@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en" data-type="software">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <meta name="theme-color" content="#172b25">
+    <link rel="icon" href="data:,">
+    <title>Architectural CAD Assistant</title>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><span>Architectural CAD Assistant</span></div>
+      <div class="file-actions">
+        <button class="button muted" id="sample-button" type="button">Use sample</button>
+        <button class="button primary" id="open-button" type="button"><span aria-hidden="true">↑</span> Open CAD</button>
+        <input id="file-input" type="file" accept=".dxf,.dwg" hidden>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="drawing-header" aria-labelledby="drawing-name">
+        <div class="drawing-heading">
+          <p class="eyebrow">Drawing review</p>
+          <h1 id="drawing-name">Loading drawing</h1>
+          <div class="drawing-summary" id="drawing-summary"></div>
+        </div>
+        <div class="scale-card">
+          <label for="units">Drawing units</label>
+          <div class="scale-controls">
+            <select id="units" disabled></select>
+            <button class="button plain" id="confirm-scale" type="button" disabled>Confirm scale</button>
+          </div>
+        </div>
+      </section>
+      <div id="message" class="message" role="status" hidden></div>
+      <div id="figure-gate" class="figure-gate" hidden>
+        <p id="figure-gate-message"></p><button id="open-figures" class="button plain" type="button">Review drawing figures</button>
+      </div>
+
+      <div class="workgrid">
+        <section class="drawing-panel" aria-label="Drawing and quote">
+          <div class="viewer-bar">
+            <nav class="view-tabs" aria-label="Views">
+              <button type="button" data-view="project" aria-pressed="false">Project rooms</button>
+              <button type="button" data-view="plan" aria-pressed="true">2D plan</button>
+              <button type="button" data-view="scene" aria-pressed="false">3D view</button>
+              <button type="button" data-view="quote" aria-pressed="false">Draft quote</button>
+              <button type="button" data-view="sheet" aria-pressed="false">Presentation sheet</button>
+              <button type="button" data-view="revisions" aria-pressed="false">Revisions</button>
+              <button type="button" data-view="model" aria-pressed="false">Model to 2D</button>
+              <button type="button" data-view="figures" aria-pressed="false">Drawing figures</button>
+            </nav>
+            <div class="view-tools" id="view-tools">
+              <button class="icon-button" type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+              <button class="icon-button" type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+              <button class="icon-button fit-button" type="button" id="fit-view" aria-label="Fit view" title="Fit view"><span aria-hidden="true">⌗</span><span class="fit-label">Fit</span></button>
+            </div>
+          </div>
+          <section class="figure-panel project-panel" id="project-panel" aria-labelledby="project-title" hidden>
+            <header class="figure-heading">
+              <div><h2 id="project-title">Project rooms</h2><p id="project-summary"></p></div>
+              <div class="project-floor-actions" id="project-floor-actions" hidden>
+                <select id="project-floor" aria-label="Floor plan"></select>
+                <button type="button" class="button plain" id="project-fit">Fit floor plan</button>
+                <button type="button" class="button primary" id="project-open-floor">Open floor in 3D</button>
+                <div class="project-concept-actions">
+                  <label for="project-concept-style">Concept style</label>
+                  <select id="project-concept-style"></select>
+                  <label for="project-layout-effort">Search effort</label>
+                  <select id="project-layout-effort">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                  </select>
+                  <button type="button" class="button plain" id="project-furnish-floor">Furnish floor</button>
+                  <button type="button" class="button plain" id="project-generate-priority">Generate priority rooms</button>
+                </div>
+              </div>
+            </header>
+            <div class="figure-grid" id="project-layout" hidden>
+              <div class="figure-viewport"><canvas id="project-canvas" aria-label="Floor plan with labelled room locations"></canvas></div>
+              <div class="project-rooms">
+                <div id="project-room-list" class="project-room-list" aria-label="Rooms on this floor"></div>
+                <section id="project-room-detail" aria-label="Selected room" hidden></section>
+              </div>
+            </div>
+          </section>
+          <details class="opening-review lighting-workspace" id="lighting-workspace" hidden>
+            <summary>Lighting workspace</summary>
+            <div id="lighting-controls"></div>
+          </details>
+          <div class="preview" id="plan-panel">
+            <canvas id="plan-canvas" aria-label="Interactive two-dimensional floor plan"></canvas>
+            <span class="view-note" id="plan-note" hidden>Drag to pan · Scroll to zoom</span>
+          </div>
+          <section class="figure-panel" id="figures-panel" aria-label="Drawing figure review" hidden>
+            <header class="figure-heading">
+              <div><h2>Drawing figures</h2><p id="figure-intro">Open a scaled CAD drawing to review its figures.</p></div>
+              <button type="button" class="button plain" id="figure-draw" aria-pressed="false" disabled>Draw figure area</button>
+            </header>
+            <div class="figure-grid">
+              <div class="figure-viewport" id="figure-viewport">
+                <canvas id="figure-canvas" aria-label="Full CAD drawing with suggested figure outlines"></canvas>
+                <div class="figure-draw-layer" id="figure-draw-layer" hidden><div id="figure-marquee" hidden></div></div>
+              </div>
+              <div class="figure-sidebar">
+                <div class="figure-list" id="figure-list" aria-label="Drawing figure suggestions"></div>
+                <details id="figure-room-links" class="opening-review" hidden>
+                  <summary>Rooms and details <span id="figure-room-count"></span></summary>
+                  <div id="figure-room-list"></div>
+                </details>
+                <div class="figure-detail" id="figure-detail" hidden>
+                  <label for="figure-role">Figure role</label><select id="figure-role"></select>
+                  <div class="compare-actions">
+                    <button type="button" class="button plain" id="figure-zoom">Zoom to figure</button>
+                    <button type="button" class="button plain" id="figure-fit">Fit whole drawing</button>
+                  </div>
+                  <fieldset id="figure-links" hidden><legend>Related elevations and sections</legend><div id="figure-elevations"></div></fieldset>
+                  <div id="figure-height-field" hidden>
+                    <label for="figure-height">Room height (mm)</label><input type="number" id="figure-height" min="150" max="12000" step="1" required>
+                    <p id="figure-height-note"></p>
+                  </div>
+                  <button type="button" class="button primary" id="figure-apply" disabled>Use plan for 3D</button>
+                </div>
+                <p id="figure-status" role="status"></p>
+              </div>
+            </div>
+          </section>
+          <section class="scene-enhance" id="scene-enhance" aria-labelledby="scene-material-title" hidden>
+            <div class="scene-enhance-heading">
+              <h2 id="scene-material-title">Materials and textures</h2>
+              <button class="button primary" id="show-furnishing" type="button" aria-controls="scene-schemes">Furnish / Enhance</button>
+            </div>
+            <div class="scene-material-fields" id="scene-schemes" hidden>
+              <div><label for="scene-scheme-scope">Apply to</label><select id="scene-scheme-scope"></select></div>
+              <div><label for="scene-scheme">Finish scheme</label><select id="scene-scheme"></select></div>
+              <div><label for="scene-scheme-resolution">Render resolution</label><select id="scene-scheme-resolution"><option value="draft" selected>Draft · 960 × 540</option><option value="presentation">Presentation · 1,920 × 1,080</option><option value="4k">4K · 3,840 × 2,160</option></select></div>
+              <div><button class="button plain" id="scene-scheme-render" type="button" disabled>Render current view</button></div>
+            </div>
+            <p id="scene-scheme-status" role="status" class="source-layer"></p>
+            <div id="floor-layout-options" class="scene-material-fields" hidden>
+              <button type="button" id="save-layout-gallery">Save all layout diagrams</button>
+              <div><label for="floor-layout-choice">Floor layout</label><select id="floor-layout-choice"></select></div>
+              <div><label for="floor-room-choice">Room</label><select id="floor-room-choice"></select></div>
+              <div><label for="floor-room-layout">Room layout</label><select id="floor-room-layout"></select></div>
+            </div>
+            <details class="opening-review" id="residential-controls" hidden>
+              <summary>Residential design and floor brief</summary>
+              <div class="scene-material-fields">
+                <div><label for="residential-scope">Brief applies to</label><select id="residential-scope"></select></div>
+                <div><label for="residential-budget">Budget</label><select id="residential-budget" data-residential-brief="budget"></select></div>
+                <div><label for="residential-flooring">Flooring</label><select id="residential-flooring" data-residential-brief="flooring"></select></div>
+                <div><label for="residential-timber">Timber</label><select id="residential-timber" data-residential-brief="timber"></select></div>
+                <div><label for="residential-metal">Metal</label><select id="residential-metal" data-residential-brief="metal"></select></div>
+                <div><label for="residential-lighting">Lighting</label><select id="residential-lighting" data-residential-brief="lighting"></select></div>
+                <div id="residential-alternative-field" hidden><label for="residential-alternative">Layout option</label><select id="residential-alternative"></select></div>
+                <div id="living-presentation-field" hidden><label for="living-presentation-mode">Living presentation study</label><select id="living-presentation-mode"></select></div>
+                <div id="curated-room-actions" hidden><label>Optional addition<select id="curated-addition-picker"></select></label><button id="curated-addition" type="button" class="button plain">Apply optional addition</button><label>Dining group<select id="curated-dining"><option value="">Scheme shortlist</option><option value="upholstered">Oak and upholstered dining chairs</option></select></label><button id="curated-finish" type="button" class="button plain">Use authored surfaces</button><output id="curated-room-status"></output></div>
+                <div id="living-scheme-transfer" hidden><button id="save-room-scheme" type="button" class="button plain">Save transferable scheme</button> <button id="apply-room-scheme" type="button" class="button plain">Apply saved scheme to this room</button><p id="room-scheme-status" role="status"></p></div>
+                <div id="living-finish-field" hidden><label for="living-finish-set">Wall and floor set</label><select id="living-finish-set"></select></div>
+                <div><button class="button plain" id="residential-camera" type="button">Room review camera</button></div>
+                <div id="living-presentation-angle-field" hidden><button class="button plain" id="living-presentation-angle" type="button">Second review angle</button></div>
+              </div>
+              <p id="residential-condition" class="source-layer"></p>
+              <section id="coordinated-controls" hidden aria-label="Coordinated design">
+                <label>Starting scheme <select id="coordinated-scheme"><option value="">Choose from the brief</option><option value="amber">Amber oak</option><option value="walnut">Walnut and moss</option><option value="terracotta">Terracotta and chalk</option></select></label>
+                <label>Design brief <input id="coordinated-brief" placeholder="Olive textiles and walnut"></label>
+                <label>Budget preference <select id="coordinated-budget"><option value="balanced">Balanced</option><option value="essential">Essential</option><option value="premium">Premium</option></select></label>
+                <label>Whole-room references <input id="coordinated-images" type="file" accept="image/*" multiple></label>
+                <label>Object reference crops <input id="coordinated-crops" type="file" accept="image/*" multiple></label>
+                <button type="button" id="coordinated-generate">Generate coordinated proposals</button>
+                <label>Proposal <select id="coordinated-proposal"></select></label>
+                <output id="coordinated-status" aria-live="polite"></output>
+              </section>
+              <section id="amber-clearance-plan" hidden aria-label="Amber clearance plan"></section>
+              <ul id="residential-notes" aria-label="Design assumptions and omissions"></ul>
+            </details>
+            <div class="scene-material-fields" id="bedroom-case-controls" hidden>
+              <div><button class="button plain" id="bedroom-case-camera" type="button">Bedroom eye-level view</button></div>
+              <div id="bedroom-layout-field" hidden><label for="bedroom-layout">Bedroom layout</label><select id="bedroom-layout"></select></div>
+              <p id="bedroom-case-status" class="source-layer" role="status"></p>
+            </div>
+            <div class="scene-material-fields" id="surface-controls">
+              <div><label for="wall-finish">Walls</label><select id="wall-finish"></select></div>
+              <div><label for="wall-texture">Wall texture</label><select id="wall-texture"></select></div>
+              <div><label for="floor-finish">Floor</label><select id="floor-finish"></select></div>
+              <div><label for="floor-texture">Floor texture</label><select id="floor-texture"></select></div>
+            </div>
+            <p id="scene-scheme-colours" hidden>The kitchen scheme sets the surface colours. You can still change the textures.</p>
+          </section>
+          <div class="preview scene-preview" id="scene-panel" hidden>
+            <div id="scene-host"></div>
+            <p class="scene-status" id="scene-status" hidden></p>
+            <span class="view-note" id="scene-note" hidden>Drag to orbit · Scroll to zoom</span>
+            <div class="camera-toolbar">
+              <select id="scene-saved-view" aria-label="Saved walkthrough view"></select>
+              <input id="scene-view-name" aria-label="View name" maxlength="40">
+              <button class="button plain" id="restore-angle" type="button" disabled>Restore angle</button>
+              <button class="button primary" id="save-angle" type="button" disabled>Save angle</button>
+              <button class="button plain" id="start-walkthrough" type="button" disabled>Walkthrough</button>
+            </div>
+            <div id="walkthrough-controls" class="walkthrough-controls" hidden>
+              <div><strong>Walkthrough</strong><p>Drag to look. W A S D to move. Esc to exit.</p></div>
+              <div class="walkthrough-buttons" aria-label="Walkthrough controls">
+                <button class="button plain" type="button" data-walk="left" aria-label="Turn left">↶</button>
+                <button class="button plain" type="button" data-walk="forward" aria-label="Walk forward">↑</button>
+                <button class="button plain" type="button" data-walk="back" aria-label="Walk back">↓</button>
+                <button class="button plain" type="button" data-walk="right" aria-label="Turn right">↷</button>
+                <button class="button plain" type="button" id="stop-walkthrough">Exit walkthrough</button>
+              </div>
+            </div>
+            <div class="scene-presets" id="scene-presets" hidden>
+              <button class="button plain" type="button" data-scene-preset="iso">Isometric</button>
+              <button class="button plain" type="button" data-scene-preset="top">Top</button>
+              <button class="button plain" type="button" data-scene-preset="front">Front</button>
+              <button class="button plain" id="scene-grid" type="button" aria-pressed="true">Grid</button>
+              <button class="button plain" id="scene-focus" type="button" disabled>Focus selection</button>
+              <button class="button plain" id="kitchen-interior" type="button" hidden>Interior camera</button>
+            </div>
+          </div>
+          <section id="wall-review" class="wall-review" aria-labelledby="wall-review-title" hidden>
+            <div class="wall-review-heading">
+              <div><h2 id="wall-review-title">Wall elevations</h2><p id="wall-review-summary" role="status"></p></div>
+              <button id="wall-review-toggle" class="button plain" type="button" aria-expanded="false" aria-controls="wall-review-body">Assign elevations</button>
+            </div>
+            <div id="wall-review-body" hidden>
+              <div class="wall-review-plan">
+                <canvas id="wall-review-plan" width="190" height="138" aria-label="Selected wall in plan"></canvas>
+                <div id="wall-review-faces" class="wall-review-faces" aria-label="Interior walls"></div>
+              </div>
+              <div class="wall-review-content">
+                <div id="wall-review-options" class="wall-review-options" aria-label="Elevation suggestions"></div>
+                <div id="wall-review-detail" hidden>
+                  <p id="wall-review-evidence"></p>
+                  <div class="wall-review-actions">
+                    <button id="wall-review-confirm" class="button primary" type="button">Confirm</button>
+                    <button id="wall-review-flip" class="button plain" type="button" aria-pressed="false">Flip</button>
+                    <button id="wall-review-alternative" class="button plain" type="button">Choose another</button>
+                    <select id="wall-review-list" aria-label="Choose an elevation" hidden></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div id="quote-panel" class="quote-panel" hidden>
+            <div class="quote-heading">
+              <div><h2>Draft quote</h2><p id="quote-note">Confirm scale to export.</p></div>
+              <button class="button plain" id="export-quote" type="button" disabled><span aria-hidden="true">↓</span> Export CSV</button>
+            </div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Quote line items">
+              <table>
+                <thead><tr><th scope="col">Object</th><th scope="col">Supply</th><th scope="col">Rate (INR)</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
+                <tbody id="quote-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <section id="sheet-panel" class="sheet-panel" aria-label="Presentation sheet editor" hidden>
+            <aside class="sheet-settings">
+              <div><h2>Presentation sheet</h2><p class="sheet-spec">A3 landscape · 1:50</p></div>
+              <div class="sheet-fields">
+                <label for="sheet-project">Project title</label>
+                <input id="sheet-project" maxlength="60">
+                <label for="sheet-room">Room name</label>
+                <input id="sheet-room" maxlength="48">
+                <label for="sheet-revision">Drawing revision</label>
+                <input id="sheet-revision" maxlength="20" required>
+                <label for="sheet-saved-view">3D view on sheet</label>
+                <select id="sheet-saved-view"></select>
+              </div>
+              <div class="sheet-actions">
+                <button type="button" class="button primary" id="export-sheet" disabled>Export PDF</button>
+                <p>Print at actual size (100%)</p>
+                <p id="sheet-status" class="sheet-status" role="status"></p>
+              </div>
+            </aside>
+            <div class="sheet-workspace">
+              <p class="sheet-instructions">Drag to arrange the sheet. Use arrow keys for precise positioning.</p>
+              <div class="paper" id="sheet-paper">
+                <canvas id="sheet-canvas" aria-label="A3 presentation sheet preview"></canvas>
+                <div class="paper-margin" aria-hidden="true"></div>
+                <div class="paper-handles" id="sheet-handles"></div>
+              </div>
+            </div>
+          </section>
+          <section id="revisions-panel" class="revisions-panel" aria-label="Revision comparison" hidden>
+            <div class="revision-heading">
+              <div><h2>Drawing revisions</h2><p id="revision-message"></p></div>
+              <div class="compare-actions">
+                <button id="compare-sample" class="button plain" type="button">Compare sample revisions</button>
+                <button id="compare-file" class="button primary" type="button">Open revised CAD</button>
+                <input id="revision-file" type="file" accept=".dxf,.dwg" hidden>
+              </div>
+            </div>
+            <div id="revision-results" hidden>
+              <div class="comparison-plans">
+                <figure><figcaption id="revision-base-name"></figcaption><canvas id="revision-before" aria-label="Previous revision plan"></canvas></figure>
+                <figure><figcaption id="revision-current-name"></figcaption><canvas id="revision-after" aria-label="Current revision plan"></canvas></figure>
+              </div>
+              <div class="change-list">
+                <h3>Furniture and quote changes <span id="revision-count"></span></h3>
+                <div id="revision-changes"></div>
+              </div>
+            </div>
+            <div class="export-history">
+              <h3>Export history</h3>
+              <p>PDF and CSV copies saved in this browser.</p>
+              <div id="revision-exports"></div>
+            </div>
+          </section>
+          <section id="model-panel" class="model-panel" aria-label="Model to 2D" hidden>
+            <div class="model-header">
+              <div><h2>Model to 2D</h2><p>Open a GLB or glTF. For SketchUp or 3ds Max, export a GLB first.</p></div>
+              <div class="compare-actions">
+                <button class="button plain" id="model-sample" type="button">Use sample model</button>
+                <button class="button plain" id="model-cad" type="button" disabled>Use current CAD room</button>
+                <button class="button primary" id="model-open" type="button">Open model</button>
+                <input type="file" id="model-files" accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.avif,.skp,.max" multiple hidden>
+              </div>
+            </div>
+            <p class="model-status" id="model-status" role="status" hidden></p>
+            <div class="model-workbench" id="model-workbench" hidden>
+              <div class="model-settings">
+                <fieldset id="model-calibration">
+                  <legend>Model calibration</legend>
+                  <label for="model-scale">Millimetres per model unit</label>
+                  <input id="model-scale" type="number" min="0.000001" max="1000000" step="any" value="1000" required>
+                  <label for="model-up">Model up axis</label>
+                  <select id="model-up"><option value="y">Y up (glTF)</option><option value="z">Z up</option></select>
+                  <label for="model-rotation">Plan rotation</label>
+                  <select id="model-rotation"><option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select>
+                  <button type="button" id="model-confirm" class="button plain">Confirm scale and orientation</button>
+                </fieldset>
+                <fieldset id="model-drawing-settings">
+                  <legend>Drawing output</legend>
+                  <label for="model-view">Drawing view</label><select id="model-view"></select>
+                  <label for="model-cut" id="model-cut-label">Cut above model base (mm)</label>
+                  <input id="model-cut" type="number" min="0" step="any" value="1200" required>
+                  <label id="model-cut-preview-label" class="cut-preview-option" hidden>
+                    <input id="model-cut-preview" type="checkbox"> Show cut plane in 3D
+                  </label>
+                  <button type="button" id="model-export" class="button primary" disabled>Export editable DXF</button>
+                </fieldset>
+              </div>
+              <div class="model-previews">
+                <figure>
+                  <figcaption><strong id="model-name"></strong><span id="model-size"></span></figcaption>
+                  <div id="model-host" class="model-image"></div>
+                  <div class="model-preview-actions"><button class="button plain" type="button" id="model-fit" hidden>Fit model</button></div>
+                  <p id="model-preview-status" class="model-caption" hidden></p>
+                  <div class="kitchen-fields" id="model-picked" hidden>
+                    <p id="model-picked-info"></p>
+                    <button type="button" class="button plain" id="model-picked-source" hidden>Show drawing source</button>
+                    <a id="model-picked-search" class="button plain" target="_blank" rel="noopener noreferrer">Find products in Delhi</a>
+                    <form id="model-mesh-edit" class="kitchen-fields" hidden>
+                      <div class="model-size-fields">
+                        <label>Right (mm)<input name="east" type="number" step="any" value="0" required></label>
+                        <label>Plan up (mm)<input name="north" type="number" step="any" value="0" required></label>
+                        <label>Lift (mm)<input name="up" type="number" step="any" value="0" required></label>
+                        <label>Turn (°)<input name="yaw" type="number" step="any" value="0" required></label>
+                        <label>Scale (%)<input name="scale" type="number" min="5" max="2000" step="any" value="100" required></label>
+                      </div>
+                      <div class="model-size-actions">
+                        <button type="submit" class="button primary" id="model-mesh-apply">Apply mesh edit</button>
+                        <button type="button" class="button plain" id="model-mesh-undo">Undo mesh edit</button>
+                        <button type="button" class="button plain" id="model-mesh-export">Export edited GLB</button>
+                      </div>
+                    </form>
+                    <label for="model-picked-rate">Model allowance (INR)</label><input id="model-picked-rate" type="text" inputmode="decimal">
+                    <button type="button" class="button plain" id="model-picked-save">Save model allowance</button>
+                    <button type="button" class="button plain" id="model-picked-export">Export model allowances CSV</button>
+                    <p id="model-picked-status" role="status"></p>
+                  </div>
+                </figure>
+                <figure>
+                  <figcaption><strong id="model-view-name"></strong><span id="model-drawing-size"></span></figcaption>
+                  <div class="model-image" id="model-drawing-frame">
+                    <canvas id="model-canvas" aria-label="Generated two-dimensional drawing"></canvas>
+                    <p id="model-empty" hidden></p>
+                  </div>
+                  <p class="model-caption" id="model-drawing-note"></p>
+                </figure>
+              </div>
+            </div>
+          </section>
+          <div class="viewer-footer" id="viewer-footer">
+            <div class="legend" id="legend" aria-label="Plan legend">
+              <span><i class="swatch wall"></i>Walls</span>
+              <span><i class="swatch furniture"></i>Furniture</span>
+              <span><i class="swatch linework"></i>Linework</span>
+              <span id="legend-openings" hidden><i class="swatch opening"></i>Openings</span>
+            </div>
+            <span class="scene-footer-note" id="scene-footer-note" hidden>Schematic 3D view · Furniture shown as proxies</span>
+            <button type="button" class="text-button" id="diagnostics-button" aria-controls="imports">Import details</button>
+            <button type="button" class="button plain" id="export-model" hidden disabled>Export schematic GLB</button>
+          </div>
+        </section>
+
+        <aside class="inspector" aria-label="Object inspector">
+          <nav class="inspector-tabs" id="inspector-tabs" aria-label="3D tools" hidden>
+            <button type="button" class="button plain" data-inspector="edit" aria-pressed="true">Edit</button>
+            <button type="button" class="button plain" data-inspector="design" aria-pressed="false">Design</button>
+            <button type="button" class="button plain" data-inspector="library" aria-pressed="false">Library</button>
+          </nav>
+          <section class="model-inspector" id="model-inspector" hidden>
+            <h2 id="model-part-name">Select an object</h2>
+            <section id="model-selection-trace" hidden><p id="model-trace-requested"></p><p id="model-trace-actual"></p><p id="model-trace-basis"></p>
+              <button id="model-use-scheme-chairs" type="button" class="button plain">Apply scheme chair to matching chairs</button></section>
+            <label for="model-object-picker">Model objects</label>
+            <select id="model-object-picker" aria-label="Model objects"></select>
+            <p id="model-part-info" class="source-layer">Click an object in the model to inspect its dimensions.</p>
+            <button type="button" id="coordinated-target" hidden>Find fitted alternatives</button>
+            <div id="coordinated-target-results"></div>
+            <label class="kitchen-brief-check" id="residential-lock-field" hidden><input type="checkbox" id="residential-lock"> Lock residential piece</label>
+            <div class="kitchen-fields" id="bedroom-piece-controls" hidden>
+              <label for="bedroom-piece-asset" id="bedroom-piece-asset-label">Replace bedroom piece</label>
+              <select id="bedroom-piece-asset"></select>
+              <label class="kitchen-brief-check"><input type="checkbox" id="bedroom-piece-lock"> Lock bedroom piece</label>
+            </div>
+            <div id="model-object-actions" class="kitchen-fields" hidden>
+              <p id="model-object-source" class="source-layer"></p>
+              <div class="model-size-actions">
+                <button id="model-source-link" type="button" class="button plain">Show drawing source</button>
+                <a id="model-product-link" class="button plain" target="_blank" rel="noopener noreferrer">Find products in Delhi</a>
+              </div>
+              <label for="model-object-rate">Item rate or allowance (INR)</label>
+              <input id="model-object-rate" type="text" inputmode="decimal">
+              <button id="model-object-price" type="button" class="button plain">Save item price</button>
+            </div>
+            <form id="model-size-form" hidden>
+              <div class="model-size-fields">
+                <label>Width (mm)<input name="width" type="number" required min="1" max="20000" step="any"></label>
+                <label>Height (mm)<input name="height" type="number" required min="1" max="20000" step="any"></label>
+                <label>Depth (mm)<input name="depth" type="number" required min="1" max="20000" step="any"></label>
+              </div>
+              <div class="model-size-actions">
+                <button type="submit" class="button primary">Apply size</button>
+                <button type="button" class="button plain" id="model-scale-handles" aria-pressed="false">Scale handles</button>
+                <button type="button" class="text-button" id="model-scale-reset">Reset size</button>
+              </div>
+            </form>
+            <form id="model-placement-form" class="kitchen-fields" hidden>
+              <div class="model-size-actions">
+                <button type="button" class="button plain" id="model-move-handles" aria-pressed="false">Move handles</button>
+                <button type="button" class="button plain" id="model-rotate-handles" aria-pressed="false">Rotate handle</button>
+                <label class="kitchen-brief-check"><input id="model-snap" type="checkbox" checked> Snap handles (10 mm / 15°)</label>
+              </div>
+              <div class="model-size-fields">
+                <label>Right offset (mm)<input name="east" type="number" min="-20000" max="20000" step="any" required></label>
+                <label>Plan up offset (mm)<input name="north" type="number" min="-20000" max="20000" step="any" required></label>
+                <label>Lift (mm)<input name="up" type="number" min="-20000" max="20000" step="any" required></label>
+                <label>Turn (°)<input name="yaw" type="number" min="-360" max="360" step="any" required></label>
+              </div>
+              <div class="model-size-actions">
+                <button type="submit" class="button primary">Apply placement</button>
+                <button type="button" class="button plain" id="model-placement-reset">Reset placement</button>
+                <button type="button" class="button plain" id="model-transform-undo">Undo model edit</button>
+              </div>
+            </form>
+            <p id="model-edit-basis" class="source-layer" hidden></p>
+            <button id="model-fitted-toggle" type="button" class="button plain" hidden>Edit model geometry</button>
+            <button id="model-opening-edit" type="button" class="button plain" hidden>Edit opening dimensions</button>
+            <label class="detail-field" id="model-living-finish-field" hidden>
+              Object finish <select id="model-living-finish" aria-label="Object finish"></select>
+            </label>
+            <label class="detail-field" id="model-living-legs-field" hidden>
+              Leg and frame finish <select id="model-living-legs" aria-label="Leg and frame finish"></select>
+            </label>
+            <form id="front-edit" class="kitchen-fields" hidden>
+              <p id="front-evidence"></p>
+              <label for="front-width">Front width within bay (mm)</label><input id="front-width" type="number" min="80" step="any" required>
+              <label for="front-finish">Front finish</label><select id="front-finish"></select>
+              <label class="kitchen-brief-check"><input id="front-all" type="checkbox"> Apply finish to all unlocked upper fronts</label>
+              <div class="model-size-actions"><button class="button primary" id="front-apply" type="submit">Apply front edit</button>
+                <button class="button plain" id="front-undo" type="button">Undo front edit</button></div>
+              <label class="kitchen-brief-check"><input id="front-lock" type="checkbox"> Lock front width and finish</label>
+              <p id="front-price"></p>
+              <p id="front-delta" hidden></p>
+              <label for="front-rate">Studio finish rate (₹/m²)</label>
+              <input id="front-rate" type="text" inputmode="decimal" autocomplete="off">
+              <div class="model-size-actions"><button class="button plain" id="front-rate-save" type="button">Apply studio rate</button>
+                <button class="button plain" id="front-quote" type="button">View quote line</button></div>
+              <p id="front-status" role="status"></p>
+            </form>
+          </section>
+          <section class="room-editor" id="room-editor" aria-labelledby="room-editor-title" hidden>
+            <h2 id="room-editor-title">Room settings</h2>
+            <div class="room-editor-fields">
+              <label for="wall-height">Assumed wall height</label>
+              <div class="height-edit">
+                <input id="wall-height" type="number" value="2700" min="150" max="12000" step="1" aria-describedby="wall-height-unit">
+                <span id="wall-height-unit" class="height-unit">mm</span>
+                <button class="button plain" id="reset-wall-height" type="button" aria-label="Reset wall height">Reset</button>
+              </div>
+            </div>
+          </section>
+          <section class="room-editor kitchen-editor" id="kitchen-panel" aria-labelledby="kitchen-title" hidden>
+            <h2 id="kitchen-title" tabindex="-1">Furnish / Enhance</h2>
+            <p id="kitchen-summary"></p>
+            <button type="button" class="button plain" id="kitchen-review-figures" hidden>Choose a kitchen plan</button>
+            <button type="button" class="button primary" id="kitchen-generate">Generate kitchen concepts</button>
+            <div id="kitchen-controls" hidden>
+              <details class="kitchen-design-brief" open>
+                <summary>Design brief</summary>
+                <div class="kitchen-brief-fields">
+                  <label for="kitchen-direction">Design direction</label><select id="kitchen-direction"></select>
+                  <label for="kitchen-cabinetry">Preferred cabinet finish</label><select id="kitchen-cabinetry"></select>
+                  <label class="kitchen-brief-check"><input id="kitchen-clear-worktops" type="checkbox"> Keep worktops clear</label>
+                </div>
+                <p id="kitchen-shortlist-summary" aria-live="polite"></p>
+                <div id="kitchen-shortlist" class="kitchen-shortlist" aria-label="Ranked kitchen schemes"></div>
+              </details>
+              <div class="kitchen-fields">
+                <label for="kitchen-style">Design scheme</label><select id="kitchen-style"></select>
+                <label for="kitchen-light">Lighting preset</label><select id="kitchen-light"></select>
+                <label for="kitchen-brightness">Light intensity</label><input id="kitchen-brightness" type="range" min="0.4" max="1.7" step="0.1" value="1">
+                <label for="kitchen-depth">Cabinet depth (mm)</label><input id="kitchen-depth" type="number" min="400" max="800" step="0.1">
+                <label for="kitchen-counter">Counter height (mm)</label><input id="kitchen-counter" type="number" min="700" max="1100" step="any">
+                <label for="kitchen-hob">Hob centre from run start (mm)</label><input id="kitchen-hob" type="number" min="350" max="8000" step="1" placeholder="Omit">
+              </div>
+              <p id="kitchen-layout" role="status"></p>
+              <p class="source-layer" id="kitchen-look"></p>
+              <details class="kitchen-finish-editor">
+                <summary>Edit finishes</summary>
+                <div class="kitchen-brief-fields">
+                  <label for="kitchen-finish-upper">Upper cabinet fronts</label><select id="kitchen-finish-upper"></select>
+                  <label for="kitchen-finish-base">Base and tall fronts</label><select id="kitchen-finish-base"></select>
+                  <label for="kitchen-finish-worktop">Worktop finish</label><select id="kitchen-finish-worktop"></select>
+                  <label for="kitchen-finish-backsplash">Backsplash finish</label><select id="kitchen-finish-backsplash"></select>
+                  <label for="kitchen-finish-hardware">Hardware finish</label><select id="kitchen-finish-hardware"></select>
+                </div>
+              </details>
+              <label for="kitchen-accessory">Counter accessory</label><select id="kitchen-accessory"></select>
+              <p id="kitchen-evidence" hidden></p>
+              <fieldset id="kitchen-elevation-edit" hidden>
+                <legend>Elevation cabinet</legend>
+                <label for="kitchen-cabinet">Upper cabinet</label><select id="kitchen-cabinet"></select>
+                <label for="kitchen-cabinet-bottom">Bottom from floor (mm)</label><input id="kitchen-cabinet-bottom" type="number" step="any" min="1000">
+                <label for="kitchen-cabinet-depth">Upper cabinet depth (mm)</label><input id="kitchen-cabinet-depth" type="number" step="any" min="150" max="800" required>
+                <small id="kitchen-cabinet-source"></small>
+                <button id="kitchen-cabinet-reset" class="button plain" type="button">Restore drawn height</button>
+                <button id="kitchen-depth-reset" class="button plain" type="button">Restore source depth</button>
+              </fieldset>
+              <button type="button" class="button plain" id="kitchen-clear">Show schematic shell</button>
+              <div class="kitchen-render-controls">
+                <label for="kitchen-render-size">Render resolution</label>
+                <select id="kitchen-render-size"><option value="draft">Draft · 960 × 540</option><option value="presentation" selected>Presentation · 1,920 × 1,080</option><option value="4k">4K · 3,840 × 2,160</option></select>
+                <button type="button" class="button primary" id="kitchen-render">Render PNG</button>
+                <p id="kitchen-render-status" role="status"></p>
+              </div>
+            </div>
+          </section>
+          <section class="model-inspector living-design" id="living-design" hidden aria-labelledby="living-design-title">
+            <h2 id="living-design-title">Living and dining concepts</h2>
+            <div class="detail-controls" id="living-setup">
+              <label class="detail-field">Room <select id="living-room" aria-label="Design room"></select></label>
+              <label class="detail-field">TV placement <select id="living-candidate" aria-label="TV placement"></select></label>
+              <p class="source-layer" id="living-evidence"></p>
+              <div class="project-room-actions">
+                <button class="button plain" type="button" id="living-source">Show TV mark in plan</button>
+                <button class="button plain" type="button" id="living-confirm">Confirm TV placement</button>
+              </div>
+              <div class="living-brief">
+                <label class="detail-field">Design direction <select id="living-direction" aria-label="Design direction"></select></label>
+                <label class="detail-field">Budget <select id="living-budget" aria-label="Budget"></select></label>
+                <label class="detail-field">Priority <select id="living-priority" aria-label="Priority"></select></label>
+              </div>
+              <button class="button primary" type="button" id="living-generate">Generate design options</button>
+            </div>
+            <div class="detail-controls" id="living-options" hidden>
+              <div id="living-shortlist" class="living-shortlist" aria-label="Design options"></div>
+              <label class="detail-field">TV cabinet top finish <select id="living-panel" aria-label="TV cabinet top finish"></select></label>
+              <details id="living-components">
+                <summary>Finish and size controls</summary>
+                <div class="living-brief">
+                  <label class="detail-field">Cabinet front finish <select id="living-cabinet" aria-label="Cabinet front finish"></select></label>
+                  <label class="detail-field">Accent finish <select id="living-accent" aria-label="Accent finish"></select></label>
+                  <label class="detail-field">Seating upholstery <select id="living-upholstery" aria-label="Seating upholstery"></select></label>
+                  <label class="detail-field">Table finish <select id="living-tables" aria-label="Table finish"></select></label>
+                  <label class="detail-field">TV unit width (mm) <input id="living-width" type="number" step="1"></label>
+                  <label class="detail-field">TV unit depth (mm) <input id="living-depth" type="number" step="1"></label>
+                  <label class="detail-field">Cabinet height (mm) <input id="living-height" type="number" step="1"></label>
+                </div>
+              </details>
+              <p class="source-layer" id="living-warnings"></p>
+              <button class="button plain" type="button" id="living-quote">View concept estimate</button>
+              <div class="living-brief">
+                <label class="detail-field">Suggested view <select id="living-view" aria-label="Suggested view"></select></label>
+                <label class="detail-field">Lighting <select id="living-light" aria-label="Lighting"></select></label>
+                <label class="detail-field">Render resolution
+                  <select id="living-size" aria-label="Render resolution"><option value="draft">Draft · 960 × 540</option><option value="presentation" selected>Presentation · 1,920 × 1,080</option><option value="4k">4K · 3,840 × 2,160</option></select>
+                </label>
+              </div>
+              <button class="button primary" type="button" id="living-render">Render concept PNG</button>
+              <p id="living-render-status" class="source-layer" role="status"></p>
+            </div>
+          </section>
+          <details class="opening-review" id="asset-library" open hidden>
+            <summary>3D asset library <span id="asset-library-count"></span></summary>
+            <section id="curated-scheme-library"><label class="detail-field">Curated scheme <select id="curated-scheme-picker"></select></label><div id="curated-scheme-description"></div></section>
+            <div class="library-filters">
+              <label class="detail-field">Search models <input id="asset-library-search" type="search"></label>
+              <label class="detail-field">Category <select id="asset-library-category"></select></label>
+            </div>
+            <div id="asset-library-list"></div>
+            <p class="source-layer">Select a CAD object to see compatible models. <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven · CC0</a></p>
+          </details>
+          <div class="inspector-title" id="objects-heading"><h2>Objects</h2><span class="count" id="object-count">0</span></div>
+          <div class="object-list" id="object-list"></div>
+          <div class="object-detail" id="object-detail" hidden>
+            <div class="detail-heading"><h3 id="object-name"></h3><span class="object-id" id="object-id"></span></div>
+            <p class="source-layer" id="object-source"></p>
+            <p class="detail-warning" id="object-warning" hidden>Some block geometry was skipped. Review the import details.</p>
+            <dl class="dimensions">
+              <div><dt>Footprint</dt><dd id="object-size"></dd></div>
+              <div><dt>Rotation</dt><dd id="object-angle"></dd></div>
+            </dl>
+            <div class="detail-controls">
+              <div class="detail-field"><label for="category">Category</label><select id="category"></select></div>
+              <button class="button plain review-button" id="classify-matching-blocks" type="button" hidden>Apply category to matching blocks</button>
+              <div class="detail-field" id="object-asset-field" hidden>
+                <label for="object-asset">3D model</label><select id="object-asset"></select>
+              </div>
+              <div class="detail-field" id="height-field" hidden>
+                <label for="object-height">Assumed height (mm)</label>
+                <div class="height-edit">
+                  <input id="object-height" type="number" min="30" max="6000" step="1">
+                  <button class="button plain" id="reset-object-height" type="button" aria-label="Reset object height">Reset</button>
+                </div>
+              </div>
+              <button class="button plain review-button" id="confirm-object" type="button">Confirm object</button>
+            </div>
+          </div>
+          <details class="opening-review" id="opening-review" hidden>
+            <summary>Openings <span id="opening-count"></span></summary>
+            <div id="opening-list" class="opening-list"></div>
+            <div id="opening-detail" class="opening-detail" hidden>
+              <h3 id="opening-name"></h3>
+              <p id="opening-evidence" class="source-layer"></p>
+              <p id="opening-assumption">The measured CAD span stays fixed. Vertical dimensions are assumed.</p>
+              <div class="opening-fields">
+                <div class="detail-field" id="opening-purpose-field">
+                  <label for="opening-purpose">Door purpose for room layout</label>
+                  <select id="opening-purpose">
+                    <option value="">Unconfirmed</option>
+                    <option value="entry">Main entry</option>
+                    <option value="kitchen">Kitchen connection</option>
+                    <option value="balcony">Balcony access</option>
+                    <option value="other">Other connection</option>
+                  </select>
+                </div>
+                <div class="detail-field" id="opening-sill-field">
+                  <label for="opening-sill">Assumed sill (mm)</label>
+                  <input id="opening-sill" type="number" min="0" max="12000" step="any">
+                </div>
+                <div class="detail-field">
+                  <label for="opening-height">Assumed opening height (mm)</label>
+                  <input id="opening-height" type="number" min="0.1" max="12000" step="any">
+                </div>
+              </div>
+              <p id="opening-issue" role="status"></p>
+              <button id="confirm-opening" class="button plain" type="button">Confirm opening</button>
+            </div>
+          </details>
+        </aside>
+      </div>
+
+    <section class="quote-summary" id="quote-summary" aria-label="Quote summary">
+        <div>
+          <h2>Priced subtotal</h2>
+          <p id="quote-subtotal">₹0.00</p>
+        </div>
+        <div id="quote-status" class="quote-status"></div>
+        <button type="button" class="button plain" id="open-quote">Open draft quote <span aria-hidden="true">↗</span></button>
+      </section>
+      <details class="imports" id="imports">
+        <summary><span>Import details</span><span id="import-summary"></span></summary>
+        <p id="native-import-audit" class="source-layer" hidden></p>
+        <div class="import-content">
+          <div>
+            <h3>Wall layers</h3>
+            <div id="wall-layers" class="wall-layers"></div>
+          </div>
+          <div>
+            <h3>Drawing coverage</h3>
+            <p id="paper-space"></p>
+            <ul id="omissions"></ul>
+          </div>
+        </div>
+      </details>
+    </main>
+    <dialog class="sourcing-dialog" id="sourcing-dialog" aria-labelledby="sourcing-title">
+      <header class="sourcing-header">
+        <div>
+          <h2 id="sourcing-title">Find products</h2>
+          <p id="sourcing-target"></p>
+        </div>
+        <form method="dialog"><button class="button plain" type="submit">Close</button></form>
+      </header>
+      <div class="sourcing-content">
+        <div class="sourcing-columns">
+          <section>
+            <h3>Find a product</h3>
+            <p>Open the seller’s listing to check the exact variant, overall footprint, price, and delivery to your PIN.</p>
+            <div class="sourcing-actions">
+              <button id="sourcing-search" class="button primary" type="button" disabled>Search in app</button>
+              <a id="sourcing-web" class="button plain" target="_blank" rel="noopener noreferrer">Open live web search ↗</a>
+            </div>
+            <p id="sourcing-search-status" class="sourcing-status" role="status"></p>
+            <div id="sourcing-results" class="sourcing-results"></div>
+          </section>
+          <section>
+            <h3>Record a seller offer</h3>
+            <form id="seller-offer-form" class="offer-form">
+              <label class="full">Exact product or variant<input name="product" maxlength="150" required></label>
+              <label class="full">Seller product URL<input name="url" type="url" maxlength="1000" required></label>
+              <label>Width or length (mm)<input name="width" type="number" min="1" max="20000" step="any" required></label>
+              <label>Depth (mm)<input name="depth" type="number" min="1" max="20000" step="any" required></label>
+              <label>Item price (INR)<input name="price" inputmode="decimal" required></label>
+              <label>Delivery PIN (110xxx)<input name="pin" inputmode="numeric" pattern="110[0-9]{3}" maxlength="6" required></label>
+              <div class="full offer-field"><label for="sourcing-delivery">Seller delivery status</label><select name="delivery" id="sourcing-delivery">
+                <option value="unchecked">Not checked</option>
+                <option value="available">Available for this PIN</option>
+                <option value="unavailable">Unavailable for this PIN</option>
+              </select></div>
+              <label class="offer-confirm full"><input name="verified" type="checkbox" required> I checked the item price and dimensions on the seller page.</label>
+              <button class="button plain full" type="submit">Record offer</button>
+            </form>
+          </section>
+        </div>
+        <section id="seller-offers-section" class="seller-offers-section" hidden>
+          <h3>Recorded offers</h3><p id="sourcing-benchmark"></p>
+          <div id="seller-offers" class="sourcing-results"></div>
+        </section>
+        <details class="studio-rates">
+          <summary>Studio rates</summary>
+          <form id="studio-rate-form" class="studio-rate-form">
+            <label>Studio reference<input name="reference" maxlength="90" required></label>
+            <label>Rate (INR)<input name="rate" inputmode="decimal" required></label>
+            <button class="button plain" type="submit">Save studio rate</button>
+          </form>
+          <div id="studio-rate-list" class="sourcing-results"></div>
+        </details>
+        <p id="sourcing-notice" class="sourcing-status" role="status"></p>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
